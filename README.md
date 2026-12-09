@@ -1,5 +1,14 @@
 # Menu CLI
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![CLI InquirerPy](https://img.shields.io/badge/CLI-InquirerPy-4B8BBE)
+![TUI prompt_toolkit](https://img.shields.io/badge/TUI-prompt__toolkit-555555)
+![資料 JSON | CSV](https://img.shields.io/badge/%E8%B3%87%E6%96%99-JSON%20%7C%20CSV-orange)
+![測試 unittest](https://img.shields.io/badge/%E6%B8%AC%E8%A9%A6-unittest-brightgreen)
+![License PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange)
+
+**技術標籤：** `Python 3.12` `InquirerPy` `prompt_toolkit` `pfzy 模糊搜尋` `wcwidth` `互動式選單 CLI` `JSON 設定` `CSV 匯入` `佈景主題` `快捷鍵編輯` `unittest` `PolyForm Noncommercial 1.0.0`
+
 ## 截圖
 
 ![首頁](docs/screenshots/home.png)
