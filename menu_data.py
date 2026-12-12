@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+import shutil
 
-from config import MENU_DATA_FILE
+from config import MENU_DATA_FILE, atomic_write_text
 
 DEFAULT_MENU_DATA = {
     "name": "首頁",
@@ -64,9 +65,7 @@ def _ensure_menu_data_file() -> None:
     MENU_DATA_FILE.parent.mkdir(exist_ok=True)
     if MENU_DATA_FILE.exists():
         return
-    MENU_DATA_FILE.write_text(
-        json.dumps(DEFAULT_MENU_DATA, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_text(MENU_DATA_FILE, json.dumps(DEFAULT_MENU_DATA, ensure_ascii=False, indent=2))
 
 
 def _normalize_legacy_actions(node: dict) -> dict:
@@ -97,15 +96,37 @@ def load_menu_data() -> dict:
             save_menu_data(normalized)
         return normalized
     except Exception:
+        # 解析失敗時回傳預設選單，之後編輯器存檔會覆寫原檔；先保留一份備份，避免使用者資料遺失。
+        _backup_corrupt_menu_data()
         return dict(DEFAULT_MENU_DATA)
+
+
+def corrupt_backup_path() -> "Path":
+    return MENU_DATA_FILE.with_name(MENU_DATA_FILE.name + ".corrupt.bak")
+
+
+def _backup_corrupt_menu_data() -> None:
+    backup = corrupt_backup_path()
+    try:
+        if not MENU_DATA_FILE.exists():
+            return
+        if backup.exists() and backup.read_bytes() == MENU_DATA_FILE.read_bytes():
+            return
+        if backup.exists():
+            # 已有不同內容的備份時另存，避免覆蓋較早的備份
+            index = 1
+            while backup.with_name(f"{backup.name}.{index}").exists():
+                index += 1
+            backup = backup.with_name(f"{backup.name}.{index}")
+        shutil.copy2(MENU_DATA_FILE, backup)
+    except OSError:
+        pass
 
 
 def save_menu_data(data: dict) -> None:
     _ensure_menu_data_file()
     data = _normalize_legacy_actions(data)
-    MENU_DATA_FILE.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_text(MENU_DATA_FILE, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def resolve_node(root: dict, path: list[str]) -> dict:

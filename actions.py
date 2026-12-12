@@ -282,7 +282,8 @@ def execute_action(action: dict, state: MenuState) -> bool:
             if action_type == "py":
                 _run_command([sys.executable, str(path)], cwd=path.parent)
             elif action_type == "bat":
-                _run_command(str(path), cwd=path.parent, shell=True)
+                # 整個路徑加上引號，避免含空白時被切開，或含 & | 等字元時被 cmd 當成額外指令。
+                _run_command(f'"{path}"', cwd=path.parent, shell=True)
             elif action_type == "jar":
                 java = shutil.which("java") or "java"
                 _run_command([java, "-jar", str(path)], cwd=path.parent)

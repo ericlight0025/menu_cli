@@ -5,7 +5,7 @@ import json
 from InquirerPy import get_style
 from prompt_toolkit.styles import Style as PromptToolkitStyle
 
-from config import STYLE_FILE
+from config import STYLE_FILE, atomic_write_text
 
 BUILTIN_THEMES = {
     "dark": {
@@ -98,9 +98,7 @@ def ensure_custom_theme_file() -> None:
     STYLE_FILE.parent.mkdir(exist_ok=True)
     if STYLE_FILE.exists():
         return
-    STYLE_FILE.write_text(
-        json.dumps(DEFAULT_CUSTOM_THEME, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_text(STYLE_FILE, json.dumps(DEFAULT_CUSTOM_THEME, ensure_ascii=False, indent=2))
 
 
 def load_custom_theme() -> dict:

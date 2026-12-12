@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -27,6 +29,21 @@ HOTKEY_PRESETS = {
 }
 
 
+def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
+    """寫入同目錄暫存檔、fsync 後再 os.replace，避免寫到一半中斷造成壞檔。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "w", encoding=encoding, newline="") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _read_json(path: Path, fallback: dict) -> dict:
     if not path.exists():
         return dict(fallback)
@@ -39,9 +56,7 @@ def _read_json(path: Path, fallback: dict) -> dict:
 
 def save_settings(settings: dict) -> None:
     DATA_DIR.mkdir(exist_ok=True)
-    SETTINGS_FILE.write_text(
-        json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write_text(SETTINGS_FILE, json.dumps(settings, ensure_ascii=False, indent=2))
 
 
 def load_settings() -> dict:
