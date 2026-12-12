@@ -174,6 +174,14 @@ class ReviewRegressionTests(unittest.TestCase):
             self.assertFalse(actions.execute_action({"type": "py"}, None))
         opener.assert_not_called()
 
+    def test_url_action_only_opens_http_https(self):
+        with patch.object(actions, "_pause"), patch("builtins.print"), patch.object(actions.webbrowser, "open") as opener:
+            for bad in ("file:///C:/Windows/System32/calc.exe", "javascript:alert(1)", "C:\\tools\\x.exe"):
+                self.assertFalse(actions.execute_action({"type": "url", "url": bad}, None))
+            opener.assert_not_called()
+            actions.execute_action({"type": "url", "url": "https://example.com"}, None)
+        opener.assert_called_once_with("https://example.com")
+
 
 class DataSafetyTests(unittest.TestCase):
     def setUp(self):
