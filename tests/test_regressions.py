@@ -175,5 +175,46 @@ class ReviewRegressionTests(unittest.TestCase):
         opener.assert_not_called()
 
 
+class DataSafetyTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        import menu_data
+        self.menu_data = menu_data
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.file = Path(self.tmp.name) / "menu_data.json"
+        patcher = patch.object(menu_data, "MENU_DATA_FILE", self.file)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_corrupt_menu_data_is_backed_up_before_default_is_used(self):
+        self.file.write_text('{"name": "mine", broken', encoding="utf-8")
+        data = self.menu_data.load_menu_data()
+        self.assertEqual(data, self.menu_data.DEFAULT_MENU_DATA)
+        backup = self.menu_data.corrupt_backup_path()
+        self.assertEqual(backup.read_text(encoding="utf-8"), '{"name": "mine", broken')
+        # 重複載入不會一直產生新備份
+        self.menu_data.load_menu_data()
+        self.assertEqual(len(list(Path(self.tmp.name).glob("*.bak*"))), 1)
+
+    def test_save_is_atomic_and_leaves_no_temp_files(self):
+        self.menu_data.save_menu_data({"name": "root", "children": []})
+        self.assertEqual(self.menu_data.load_menu_data()["name"], "root")
+        self.assertEqual(sorted(p.name for p in Path(self.tmp.name).iterdir()), ["menu_data.json"])
+
+
+class BatActionTests(unittest.TestCase):
+    def test_bat_path_is_quoted_for_cmd(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            bat = Path(tmp) / "a & b.bat"
+            bat.write_text("@echo off", encoding="utf-8")
+            with patch.object(actions, "_run_command") as run, \
+                    patch.object(actions, "_pause"), patch.object(actions, "_info"):
+                actions.execute_action({"type": "bat", "path": str(bat)}, None)
+            command = run.call_args.args[0]
+            self.assertEqual(command, f'"{bat}"')
+
+
 if __name__ == "__main__":
     unittest.main()
