@@ -6,6 +6,7 @@ import subprocess
 import sys
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlparse
 
 from config import APP_VERSION, BASE_DIR, MENU_DATA_FILE, STYLE_FILE
 from csv_import import (
@@ -259,6 +260,12 @@ def execute_action(action: dict, state: MenuState) -> bool:
     if action_type == "url":
         if not action.get("url"):
             _error("動作缺少 url 欄位")
+            _pause()
+            return False
+        # 只開 http/https：選單可從 CSV 匯入，file:、javascript: 等 scheme 可能開啟或執行本機檔案。
+        scheme = urlparse(str(action["url"]).strip()).scheme.lower()
+        if scheme not in {"http", "https"}:
+            _error(f"只允許 http/https 網址：{action['url']}")
             _pause()
             return False
         webbrowser.open(action["url"])
